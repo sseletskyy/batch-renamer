@@ -3,7 +3,7 @@ slug: layout
 date: 2026-07-04
 triage: gap
 acs: [AC-16]
-commit: TBD
+commit: 9cea334
 ---
 
 # Fix: no way to refresh or clear a loaded folder
