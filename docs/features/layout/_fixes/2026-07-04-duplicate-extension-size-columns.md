@@ -3,7 +3,7 @@ slug: layout
 date: 2026-07-04
 triage: spec-bug
 acs: [AC-01, AC-03, AC-08, AC-09, AC-10]
-commit: <fill-after-commit>
+commit: 29533ab47c474aeb6817a31ed7a2bb7bc69d10eb
 recurrence_of: none
 ---
 
