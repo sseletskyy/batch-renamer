@@ -205,7 +205,7 @@ sequenceDiagram
     else all restores succeed
         Main-->>Renderer: batch failed, folder unchanged
     end
-    Renderer-->>User: shows the failure reason; nothing left partially renamed
+    Renderer-->>User: shows the failure reason, nothing left partially renamed
 ```
 
 Flow 1 covers AC-01/02/03/04/05/06/07/08/09/13; flow 2 covers AC-12 (the mid-batch rollback is materially different runtime behaviour, not a branch of the happy path). AC-10 (extension/size columns) and AC-11 (picker fallback) are structural/UI, not separate runtime flows — AC-11 reuses flow 1 from the `dialog:selectFolder` step onward (unchanged from today).
