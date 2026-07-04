@@ -3,7 +3,7 @@ slug: layout
 date: 2026-07-04
 triage: gap
 acs: [AC-01]
-commit: <sha>             # filled after the fix commit lands
+commit: 784f0a1
 recurrence_of: 2026-07-04-empty-drop-zone-too-small.md
 ---
 
