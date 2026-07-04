@@ -15,6 +15,8 @@ import { validateRenameOperations } from './lib/renamePlanValidation'
 import { findAncestorDate } from './lib/ancestorDate'
 import { resolveFolderPath } from './lib/folderPath'
 import { executeRenamePlan } from './lib/renameExecutor'
+import { naturalSort } from './lib/naturalSort'
+import { folderPathFromArgv } from './lib/argv'
 
 // The renderer never supplies a folder path directly - it can only trigger
 // dialog:selectFolder/dialog:selectFolderFromPath to set it, or
@@ -22,12 +24,6 @@ import { executeRenamePlan } from './lib/renameExecutor'
 // operating on" entirely main-process-owned.
 let selectedFolder: string | null = null
 let mainWindow: BrowserWindow | null = null
-
-// Finder's Services menu (an Automator Quick Action, see docs) launches the app
-// as `open -a "Batch Renamer" "<folder>"`, appending the path as a plain argv entry.
-function folderPathFromArgv(argv: string[]): string | null {
-  return argv.find((arg) => !arg.startsWith('-') && arg !== app.getPath('exe')) ?? null
-}
 
 function sendFolderOpened(path: string): void {
   if (!mainWindow) return
@@ -73,7 +69,10 @@ function createWindow(): void {
     mainWindow.loadFile(join(__dirname, '../renderer/index.html'))
   }
 
-  const launchFolder = folderPathFromArgv(process.argv.slice(app.isPackaged ? 1 : 2))
+  const launchFolder = folderPathFromArgv(
+    process.argv.slice(app.isPackaged ? 1 : 2),
+    app.getPath('exe')
+  )
   if (launchFolder) sendFolderOpened(launchFolder)
 }
 
@@ -83,7 +82,7 @@ if (!app.requestSingleInstanceLock()) {
   app.quit()
 } else {
   app.on('second-instance', (_event, argv) => {
-    const folder = folderPathFromArgv(argv.slice(1))
+    const folder = folderPathFromArgv(argv.slice(1), app.getPath('exe'))
     if (folder) sendFolderOpened(folder)
     if (mainWindow) {
       if (mainWindow.isMinimized()) mainWindow.restore()
@@ -115,7 +114,7 @@ app.whenReady().then(() => {
 
   ipcMain.handle('fs:listFiles', async (): Promise<ListFilesResult> => {
     if (!selectedFolder) return { files: [], folderDate: null }
-    const names = await readdir(selectedFolder)
+    const names = (await readdir(selectedFolder)).sort(naturalSort)
     const entries: FileEntry[] = []
     for (const name of names) {
       const info = await stat(join(selectedFolder, name))
