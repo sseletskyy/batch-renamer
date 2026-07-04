@@ -31,7 +31,7 @@ Decision override: the third pattern's canonical name is **ORIGINAL**, not "ORIG
 
 - Recursing into nested folders — the list shows only files directly inside the selected folder, never contents of subfolders (matches today's single-level model; recursion is a separate feature if ever needed).
 - A custom find/replace or regex-based rule — this feature replaces that workflow with the three fixed patterns; free-form rules are out of scope here (may return later as a fourth "custom" option, not decided now).
-- Undo / rollback of an already-applied rename batch — no rename history is kept; the app has never supported this and this feature doesn't add it.
+- Undo / rollback of an already-applied rename batch — no rename history is kept; the app has never supported this and this feature doesn't add it. (Distinct from AC-12's in-flight failure recovery, which only rolls back files renamed earlier in that same still-running Apply; once Apply finishes successfully the result is final and this non-goal applies.)
 - Manual per-file name editing in the preview — the new name is always fully computed by the selected pattern; the Desktop user influences the outcome only by choosing a different pattern, not by hand-editing individual preview rows.
 
 ## 4. User stories
@@ -80,11 +80,16 @@ Decision override: the third pattern's canonical name is **ORIGINAL**, not "ORIG
 
 ## 5. Acceptance criteria
 
+> **Pattern computation notes:**
+> - SORT's counter and ORIGINAL/SMALL's counter are plain decimal integers with no fixed-width padding cap — the digit count shown in the examples below (e.g. `0020`, `001`) grows for large batches (e.g. file #2000 under SORT is `40000`) rather than being truncated, re-padded, or rejected.
+> - Every pattern computes only the base name; each file keeps its own original extension unchanged — a folder mixing extensions renames each file to `<computed-base>.<that file's own extension>`.
+> - TIFF matching (SORT's and ORIGINAL's preselection rules) accepts both `.tiff` and `.tif`, case-insensitive; SMALL's preselection rule accepts `.jpg`/`.jpeg`, case-insensitive.
+
 ### AC-01 (US-01) — happy path
 
 **Given** the Desktop user has the app open with no folder loaded
 **When** the Desktop user drags a folder from Finder onto the app's file-list area
-**Then** the system loads that folder's files into the left-hand list, sorted alphabetically, exactly as if the user had used the Select Folder button
+**Then** the system loads that folder's files into the left-hand list, sorted alphabetically (case-insensitive natural sort, so `file2` sorts before `file10`), exactly as if the user had used the Select Folder button
 
 ### AC-02 (US-01) — error
 
@@ -100,19 +105,19 @@ Decision override: the third pattern's canonical name is **ORIGINAL**, not "ORIG
 
 ### AC-04 (US-04) — domain invariant
 
-**Given** a folder is loaded whose parent-folder name does not read as a date (neither `YYYY-MM-DD` nor `YYYY_MM_DD`)
-**When** the Desktop user picks the ORIGINAL or SMALL pattern, both of which require a date drawn from the parent folder's name
-**Then** the system blocks applying that pattern and tells the Desktop user plainly that the parent folder's name must be a date for this pattern, naming the two accepted date formats
+**Given** a folder is loaded such that no ancestor folder — starting at the loaded folder itself and walking upward toward the filesystem root — has a name that reads as a date (neither `YYYY-MM-DD` nor `YYYY_MM_DD`; a shape match on the digits is sufficient, e.g. `2026-13-45` still counts as date-shaped, no calendar validity check)
+**When** the Desktop user picks the ORIGINAL or SMALL pattern, both of which require a date drawn from the nearest such date-bearing ancestor folder
+**Then** the system blocks applying that pattern and tells the Desktop user plainly that a date-bearing ancestor folder (the loaded folder itself, or one of the folders above it) must exist for this pattern, naming the two accepted date formats
 
 ### AC-05 (US-05) — cross-context
 
-**Given** a folder is loaded whose parent-folder name reads as a valid date (e.g. `2026-01-02`) and whose files are TIFF with 4-digit names (e.g. `0105`)
+**Given** a folder is loaded whose nearest date-bearing ancestor folder — the loaded folder itself, or the nearest one above it — is named e.g. `2026-01-02`, and whose files are TIFF (`.tiff` or `.tif`, case-insensitive) with 4-digit names (e.g. `0105`)
 **When** the folder finishes loading
-**Then** the system preselects the ORIGINAL pattern automatically (from the files' own extension and name shape alone), and if the Desktop user applies it, every previewed new name incorporates that same parent-folder date — the naming outcome draws on the folder's context, not just each file's own name
+**Then** the system preselects the ORIGINAL pattern automatically (from the files' own extension and name shape, gated on that date-bearing ancestor folder actually existing — see AC-04), and if the Desktop user applies it, every previewed new name incorporates that same ancestor folder's date — the naming outcome draws on the folder's context, not just each file's own name
 
 ### AC-06 (US-05) — no match
 
-**Given** a folder is loaded whose files' extensions and names match none of the three preselection rules (e.g. PNG files, or TIFF files that are neither date-prefixed nor 4-digit numbers)
+**Given** a folder is loaded whose files, taken together, either (a) match none of the three preselection rules (e.g. PNG files, or TIFF/TIF files that are neither date-prefixed nor 4-digit numbers), (b) match more than one preselection rule at once (e.g. a 4-digit-named TIFF alongside a JPEG), or (c) match the ORIGINAL/SMALL extension-and-shape rule but have no date-bearing ancestor folder to draw a date from
 **When** the folder finishes loading
 **Then** the system leaves no pattern preselected and shows the Desktop user that a pattern must be chosen manually, rather than guessing
 
@@ -138,7 +143,7 @@ Decision override: the third pattern's canonical name is **ORIGINAL**, not "ORIG
 
 **Given** a folder is loaded
 **When** the Desktop user looks at either list
-**Then** each row shows that file's name, extension, and size as separate columns
+**Then** each row shows that file's name, extension, and size (human-readable, e.g. `12.3 KB`, `1.4 MB`) as separate columns
 
 ### AC-11 (US-02) — happy path
 
@@ -150,7 +155,13 @@ Decision override: the third pattern's canonical name is **ORIGINAL**, not "ORIG
 
 **Given** the OS denies write permission on at least one file in the batch when Apply runs
 **When** the rename is in progress
-**Then** the system rolls back any files it already renamed back to their original names, reports the batch as failed, and tells the Desktop user why — it never leaves the folder partially renamed
+**Then** the system rolls back any files it already renamed back to their original names, reports the batch as failed, and tells the Desktop user why — it never leaves the folder partially renamed; if restoring a file's original name during rollback also fails, the system still reports the batch as failed and additionally names which specific files could not be restored
+
+### AC-13 (US-01) — happy path
+
+**Given** a folder is already loaded (with or without a pattern selected, with or without Apply having run)
+**When** the Desktop user drags in or picks a different folder
+**Then** the system replaces the loaded folder and its preview with the newly imported folder, exactly as if it were the first import (AC-01/AC-11), discarding any unapplied pattern selection with no confirmation prompt
 
 ## 6. Non-functional requirements
 
