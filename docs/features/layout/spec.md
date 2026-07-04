@@ -1,0 +1,185 @@
+---
+status: Draft
+owner: "Sergiy Seletskyy"
+reviewers: ["Sergiy Seletskyy"]
+updated_at: "2026-07-04"
+feature_size: "S"
+---
+
+# Spec — layout
+
+> **Glossary:** [CONTEXT](../../../CONTEXT.md)
+> **Reference module / docs / channels used:** `docs/TODO.md` (the feature backlog this spec formalizes), `docs/architecture-map.md` (existing renderer/main/IPC conventions this feature must fit into).
+
+## 1. Context
+
+Today's Batch Renamer asks the Desktop user to pick a folder, then hand-write a find/replace rule to transform filenames — workable for a one-off rename, but tedious for the user's actual recurring job: renaming a folder of scanned or exported files (TIFF scans, JPEG previews) into one of a few fixed, well-known naming conventions every time. There is no drag-and-drop import, no way to see old and new names side by side before committing, and no shortcut for the three conventions the user actually applies over and over.
+
+This spec exists now because the find/replace-based rule form has reached the point where it costs more typing than it saves: every batch requires re-deriving the same find/replace pattern by hand, with no memory of "this is just the SORT convention again."
+
+The committed approach: replace the free-form find/replace rule with three named, parameterless **patterns** (SORT, ORIGINAL, SMALL) the Desktop user picks from directly; add drag-and-drop folder import alongside the existing folder-picker button; and reshape the middle of the screen into two side-by-side lists (current names vs. previewed new names) so the effect of a pattern is visible before the Desktop user commits. The system also **preselects** a pattern automatically from the folder's file extensions and existing filenames, so the common case needs no manual pattern choice at all.
+
+Decision override: the third pattern's canonical name is **ORIGINAL**, not "ORIGIN" — `docs/TODO.md` uses both spellings inconsistently (introducing the pattern as "ORIGIN" but naming it "ORIGINAL" in the preselection rule); the Desktop user confirmed ORIGINAL is correct — rationale: matches the user's stated intent, verified directly rather than guessed.
+
+## 2. Goals
+
+- The Desktop user can batch-rename a folder of files into one of three standard naming conventions without hand-authoring a rule.
+- The common case (a folder whose contents match a known convention) requires zero manual pattern selection — the system preselects correctly.
+- The Desktop user can see exactly what will change (old name → new name, per file) before committing, so an irreversible rename is never a surprise.
+
+## 3. Non-goals
+
+- Recursing into nested folders — the list shows only files directly inside the selected folder, never contents of subfolders (matches today's single-level model; recursion is a separate feature if ever needed).
+- A custom find/replace or regex-based rule — this feature replaces that workflow with the three fixed patterns; free-form rules are out of scope here (may return later as a fourth "custom" option, not decided now).
+- Undo / rollback of an already-applied rename batch — no rename history is kept; the app has never supported this and this feature doesn't add it.
+- Manual per-file name editing in the preview — the new name is always fully computed by the selected pattern; the Desktop user influences the outcome only by choosing a different pattern, not by hand-editing individual preview rows.
+
+## 4. User stories
+
+### US-01: Import a folder by dragging it in
+
+**As a** Desktop user
+**I want** to drag a folder from Finder onto the app
+**So that** I can start a rename session without navigating a file-picker dialog
+
+### US-02: Import a folder via the existing picker
+
+**As a** Desktop user
+**I want** to keep using the "Select Folder" button
+**So that** I have a working fallback if drag-and-drop isn't convenient or discoverable
+
+### US-03: Preview old vs. new names side by side
+
+**As a** Desktop user
+**I want** to see the current filenames and the previewed new filenames in two lists at once
+**So that** I can check the effect of a pattern before committing to an irreversible rename
+
+### US-04: Choose a rename pattern
+
+**As a** Desktop user
+**I want** to pick one of SORT, ORIGINAL, or SMALL from a single top bar
+**So that** I can apply the exact convention my current batch needs, without authoring a rule
+
+### US-05: Get the right pattern preselected automatically
+
+**As a** Desktop user
+**I want** the system to guess the correct pattern from the folder's file extensions and existing filenames
+**So that** the common case needs no manual pattern choice at all
+
+### US-06: See size and extension before renaming
+
+**As a** Desktop user
+**I want** the file list to show each file's extension and size alongside its name
+**So that** I can sanity-check I dropped the right folder before committing
+
+### US-07: Apply the batch rename
+
+**As a** Desktop user
+**I want** to click one Apply button once I'm satisfied with the preview
+**So that** the whole folder is renamed in one action
+
+## 5. Acceptance criteria
+
+### AC-01 (US-01) — happy path
+
+**Given** the Desktop user has the app open with no folder loaded
+**When** the Desktop user drags a folder from Finder onto the app's file-list area
+**Then** the system loads that folder's files into the left-hand list, sorted alphabetically, exactly as if the user had used the Select Folder button
+
+### AC-02 (US-01) — error
+
+**Given** the Desktop user is dragging an item onto the app
+**When** the dropped item is a single file rather than a folder (or multiple items are dropped at once)
+**Then** the system rejects the drop and tells the Desktop user plainly that only a single folder can be dropped, without changing the currently loaded folder
+
+### AC-03 (US-04) — happy path
+
+**Given** a folder is loaded and no pattern is selected yet
+**When** the Desktop user picks the SORT pattern from the top bar
+**Then** the right-hand list immediately shows each file's previewed new name following the SORT sequence (starting at 0020, incrementing by 20), and the Apply button becomes available
+
+### AC-04 (US-04) — domain invariant
+
+**Given** a folder is loaded whose parent-folder name does not read as a date (neither `YYYY-MM-DD` nor `YYYY_MM_DD`)
+**When** the Desktop user picks the ORIGINAL or SMALL pattern, both of which require a date drawn from the parent folder's name
+**Then** the system blocks applying that pattern and tells the Desktop user plainly that the parent folder's name must be a date for this pattern, naming the two accepted date formats
+
+### AC-05 (US-05) — cross-context
+
+**Given** a folder is loaded whose parent-folder name reads as a valid date (e.g. `2026-01-02`) and whose files are TIFF with 4-digit names (e.g. `0105`)
+**When** the folder finishes loading
+**Then** the system preselects the ORIGINAL pattern automatically (from the files' own extension and name shape alone), and if the Desktop user applies it, every previewed new name incorporates that same parent-folder date — the naming outcome draws on the folder's context, not just each file's own name
+
+### AC-06 (US-05) — no match
+
+**Given** a folder is loaded whose files' extensions and names match none of the three preselection rules (e.g. PNG files, or TIFF files that are neither date-prefixed nor 4-digit numbers)
+**When** the folder finishes loading
+**Then** the system leaves no pattern preselected and shows the Desktop user that a pattern must be chosen manually, rather than guessing
+
+### AC-07 (US-07) — domain invariant
+
+**Given** the selected pattern would produce the same new filename for two or more files in the loaded folder
+**When** the Desktop user views the preview
+**Then** the system marks the colliding rows and disables the Apply button until the collision no longer exists (by switching pattern or folder), naming which files collide
+
+### AC-08 (US-07) — happy path
+
+**Given** a folder is loaded, a pattern is selected, and the preview shows no collisions
+**When** the Desktop user clicks Apply
+**Then** the system renames every listed file to its previewed new name and refreshes both lists to reflect the renamed folder
+
+### AC-09 (US-03) — happy path
+
+**Given** a folder is loaded and a pattern is selected
+**When** the Desktop user looks at the middle of the screen
+**Then** the left list shows the current filenames and the right list shows the previewed new names in the same row order, so each row is a direct old-vs-new comparison
+
+### AC-10 (US-06) — happy path
+
+**Given** a folder is loaded
+**When** the Desktop user looks at either list
+**Then** each row shows that file's name, extension, and size as separate columns
+
+### AC-11 (US-02) — happy path
+
+**Given** the Desktop user has the app open with no folder loaded
+**When** the Desktop user clicks the existing Select Folder button and picks a folder in the dialog
+**Then** the system loads that folder's files exactly as it would from a drag-and-drop import (AC-01)
+
+### AC-12 (US-07) — authorization
+
+**Given** the OS denies write permission on at least one file in the batch when Apply runs
+**When** the rename is in progress
+**Then** the system rolls back any files it already renamed back to their original names, reports the batch as failed, and tells the Desktop user why — it never leaves the folder partially renamed
+
+## 6. Non-functional requirements
+
+| Aspect | Target | Measurement |
+|---|---|---|
+| Folder load + preview render | ≤ 300 ms for a folder of up to 2,000 files | manual timing during dev on a representative folder |
+| Preview recompute on pattern switch | ≤ 150 ms | manual timing during dev |
+| Preview/Apply consistency | 100% — the previewed new name is always exactly what gets written on Apply | preview and Apply share the same pattern-computation code path (no separate implementations) |
+| Mid-batch rename safety | 0 mid-flight naming collisions when permutations/swaps are renamed (old → temp → new, never old → new directly) | existing two-phase-rename test coverage in `src/main` |
+
+## 6.1 Security / privacy
+
+- **Data classification:** internal — filenames and folder paths stay on the Desktop user's own machine; nothing is transmitted anywhere.
+- **Personal data touched:** none beyond whatever the Desktop user's own filenames happen to contain (e.g. a scanned document's original name); this feature does not add any new field, storage, or transmission of that data.
+- **AuthZ/AuthN impact:** none — no accounts or permission model exist in this app; the only real boundary is the OS's own filesystem permissions on the selected folder.
+- **Abuse cases:**
+  - dropped item is not a folder, or is multiple items: rejected with a plain-language message (AC-02), current folder unchanged.
+  - drag-and-drop resolves to a path outside what the user actually selected (e.g. a symlink): the existing main-process path-validation invariant (`src/main/lib/safePath.ts`) is reused unchanged — the renderer never gets to trust its own idea of the path.
+  - two files would collide on the same new name: blocked before Apply is enabled (AC-07), not discovered mid-rename.
+  - the OS denies write permission on some files in the folder: the whole batch rolls back and fails with a named reason (AC-12) — never a silent partial rename.
+- **Security review:** N/A — no new authorization boundary, no new PII, and drag-and-drop reuses the existing main-process path-validation invariant rather than introducing a new filesystem entry point. (`design` should confirm the concrete drag-and-drop path-resolution mechanism still routes through that same validation.)
+
+## 7. Metrics / KPIs
+
+- **Preselection accuracy** — baseline: 0% (feature doesn't exist yet), target: the system's preselected pattern matches the pattern the Desktop user actually applies in ≥80% of sessions, measured informally over the first 30 days of use.
+- **Time from folder-drop to Apply** — baseline: not measured today (no drag-and-drop path exists), target: median ≤20 seconds once the folder matches a known convention, measured informally over the first 30 days of use.
+- **Mis-renamed batches** — baseline: unknown (self-reported today, no tracking), target: 0 self-reported incidents of an unintended batch rename within the first 30 days of use.
+
+## 8. Open questions
+
+- [ ] Should the "no pattern matched" case (AC-06) offer a sensible last-resort default (e.g. always fall back to SORT) instead of leaving nothing selected? Default now: no fallback — the Desktop user must choose manually. — owner: Sergiy Seletskyy, due: before `sdd:design layout`
+- [ ] Should drag-and-drop accept a folder dropped anywhere on the window, or only onto the specific two-list area described in the TODO? Default now: only the two-list area (matches the TODO's literal wording "drag a folder... to the middle section"). — owner: Sergiy Seletskyy, due: before `sdd:design layout`
