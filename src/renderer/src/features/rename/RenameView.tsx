@@ -11,9 +11,22 @@ export function RenameView(): React.JSX.Element {
   const [files, setFiles] = useState<FileEntry[]>([])
   const [folderDate, setFolderDate] = useState<string | null>(null)
   const [dropError, setDropError] = useState<string | null>(null)
-  const { pattern, setPattern, plan, patternBlocked } = useRenamePlan(files, folderDate)
+  // AC-14: a successful Apply refreshes `files` in place - tell the hook to keep the
+  // pattern it just used (instead of re-preselecting) so Apply naturally stays disabled.
+  const [justApplied, setJustApplied] = useState(false)
+  const { pattern, setPattern, plan, patternBlocked } = useRenamePlan(
+    files,
+    folderDate,
+    justApplied
+  )
+
+  function handlePatternSelect(next: Parameters<typeof setPattern>[0]): void {
+    setJustApplied(false)
+    setPattern(next)
+  }
 
   async function loadFolder(selected: string): Promise<void> {
+    setJustApplied(false)
     setFolder(selected)
     const result = await window.api.listFiles()
     setFiles(result.files)
@@ -37,6 +50,7 @@ export function RenameView(): React.JSX.Element {
       const refreshed = await window.api.listFiles()
       setFiles(refreshed.files)
       setFolderDate(refreshed.folderDate)
+      setJustApplied(true)
     }
   }
 
@@ -65,7 +79,7 @@ export function RenameView(): React.JSX.Element {
     <div className="mx-auto flex max-w-3xl flex-col gap-4 p-6">
       <h1 className="text-xl font-semibold">Batch Renamer</h1>
       <FolderPicker folder={folder} onSelect={handleSelectFolder} />
-      <PatternBar pattern={pattern} onSelect={setPattern} blocked={patternBlocked} />
+      <PatternBar pattern={pattern} onSelect={handlePatternSelect} blocked={patternBlocked} />
       {dropError && (
         <p role="alert" className="rounded bg-red-100 px-3 py-2 text-sm text-red-800">
           {dropError}

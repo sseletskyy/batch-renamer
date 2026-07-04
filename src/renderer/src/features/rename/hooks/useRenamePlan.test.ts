@@ -51,4 +51,21 @@ describe('useRenamePlan', () => {
     rerender({ files: [file('photo.jpg')] })
     expect(result.current.pattern).toBe('SMALL')
   })
+
+  it('keeps the applied pattern (and a disabled-Apply preview) when files refresh post-Apply (AC-14)', () => {
+    const { result, rerender } = renderHook(
+      ({ files, justApplied }: { files: FileEntry[]; justApplied: boolean }) =>
+        useRenamePlan(files, '2026-01-02', justApplied),
+      { initialProps: { files: [file('0105.tiff'), file('0106.tiff')], justApplied: false } }
+    )
+    expect(result.current.pattern).toBe('ORIGINAL')
+
+    // Renamed files happen to also match SORT's preselection rule (date-prefixed TIFF) -
+    // without the fix this flips the pattern out from under the user right after Apply.
+    const renamed = [file('2026-01-02_001.tiff'), file('2026-01-02_002.tiff')]
+    rerender({ files: renamed, justApplied: true })
+
+    expect(result.current.pattern).toBe('ORIGINAL')
+    expect(result.current.plan.items.every((i) => !i.changed)).toBe(true)
+  })
 })

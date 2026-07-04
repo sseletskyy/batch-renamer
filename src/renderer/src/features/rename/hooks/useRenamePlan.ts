@@ -14,7 +14,11 @@ export interface UseRenamePlanResult {
   patternBlocked: boolean
 }
 
-export function useRenamePlan(files: FileEntry[], folderDate: string | null): UseRenamePlanResult {
+export function useRenamePlan(
+  files: FileEntry[],
+  folderDate: string | null,
+  justApplied = false
+): UseRenamePlanResult {
   const [pattern, setPattern] = useState<Pattern | null>(() => preselectPattern(files, folderDate))
   // Tracks the last `files` reference we've reacted to, so a new folder's contents
   // (a new array, including the very first load and AC-13's folder switch) resets
@@ -24,7 +28,14 @@ export function useRenamePlan(files: FileEntry[], folderDate: string | null): Us
 
   if (files !== lastFiles) {
     setLastFiles(files)
-    setPattern(preselectPattern(files, folderDate))
+    // A post-Apply refresh (AC-14) reuses this same "files changed" path as a real
+    // folder switch (AC-13) - the renamed files can coincidentally match a different
+    // preselection rule (e.g. now date-prefixed, matching SORT), which would silently
+    // swap the pattern and re-enable Apply. justApplied keeps the just-used pattern so
+    // the preview recomputes idempotently and Apply naturally stays disabled instead.
+    if (!justApplied) {
+      setPattern(preselectPattern(files, folderDate))
+    }
   }
 
   const fileNames = useMemo(() => files.filter((f) => !f.isDirectory).map((f) => f.name), [files])

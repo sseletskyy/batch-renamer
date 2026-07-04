@@ -157,6 +157,13 @@ Decision override: the third pattern's canonical name is **ORIGINAL**, not "ORIG
 **When** the rename is in progress
 **Then** the system rolls back any files it already renamed back to their original names, reports the batch as failed, and tells the Desktop user why — it never leaves the folder partially renamed; if restoring a file's original name during rollback also fails, the system still reports the batch as failed and additionally names which specific files could not be restored
 
+### AC-14 (US-07) — domain invariant
+<!-- added-by-fix: 2026-07-04 -->
+
+**Given** Apply just completed successfully
+**When** the table refreshes to reflect the renamed files
+**Then** the system keeps the previously-selected pattern unchanged and keeps the Apply button disabled until the Desktop user picks a different pattern or loads a different folder
+
 ### AC-13 (US-01) — happy path
 
 **Given** a folder is already loaded (with or without a pattern selected, with or without Apply having run)
