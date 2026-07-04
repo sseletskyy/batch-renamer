@@ -38,4 +38,22 @@ describe('PreviewTable', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(/duplicate/i)
     expect(screen.getByRole('alert')).toHaveTextContent('c.txt')
   })
+
+  it('visibly marks the colliding rows (AC-07)', () => {
+    render(
+      <PreviewTable
+        items={[
+          { index: 0, oldName: 'a.txt', newName: 'c.txt', changed: true },
+          { index: 1, oldName: 'b.txt', newName: 'c.txt', changed: true },
+          { index: 2, oldName: 'd.txt', newName: 'd.txt', changed: false }
+        ]}
+        duplicateNames={['c.txt']}
+        files={[file('a.txt'), file('b.txt'), file('d.txt')]}
+      />
+    )
+    const rows = screen.getAllByRole('row').slice(1) // drop the header row
+    expect(rows[0]).toHaveClass('bg-red-50')
+    expect(rows[1]).toHaveClass('bg-red-50')
+    expect(rows[2]).not.toHaveClass('bg-red-50')
+  })
 })

@@ -15,7 +15,7 @@ export interface UseRenamePlanResult {
 }
 
 export function useRenamePlan(files: FileEntry[], folderDate: string | null): UseRenamePlanResult {
-  const [pattern, setPattern] = useState<Pattern | null>(null)
+  const [pattern, setPattern] = useState<Pattern | null>(() => preselectPattern(files, folderDate))
   // Tracks the last `files` reference we've reacted to, so a new folder's contents
   // (a new array, including the very first load and AC-13's folder switch) resets
   // the pattern to the fresh preselection, discarding any prior manual pick - without
