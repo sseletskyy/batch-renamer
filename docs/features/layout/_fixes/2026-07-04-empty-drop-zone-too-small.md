@@ -3,7 +3,7 @@ slug: layout
 date: 2026-07-04
 triage: regression
 acs: [AC-01]
-commit: <sha>             # filled after the fix commit lands
+commit: edef610
 recurrence_of: none
 ---
 
