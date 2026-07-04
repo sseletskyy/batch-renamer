@@ -6,52 +6,105 @@
       "title": "Add ancestor date-shape walk-up matcher",
       "layer": "domain",
       "deps": [],
-      "acs": ["AC-04", "AC-05", "AC-06"],
+      "acs": [
+        "AC-04",
+        "AC-05",
+        "AC-06"
+      ],
       "dod": "Vitest covers YYYY-MM-DD and YYYY_MM_DD matches, shape-only dates like 2026-13-45, and no-match walking to filesystem root, all passing",
-      "files_hint": ["src/main/lib/ancestorDate.ts", "src/main/lib/ancestorDate.test.ts"]
+      "files_hint": [
+        "src/main/lib/ancestorDate.ts",
+        "src/main/lib/ancestorDate.test.ts"
+      ]
     },
     {
       "id": "T2",
       "title": "Add SORT/ORIGINAL/SMALL pattern computation + preselection",
       "layer": "domain",
       "deps": [],
-      "acs": ["AC-03", "AC-04", "AC-05", "AC-06"],
+      "acs": [
+        "AC-03",
+        "AC-04",
+        "AC-05",
+        "AC-06"
+      ],
       "dod": "Vitest covers SORT counter (0020 step 20, unpadded growth e.g. file #2000 -> 40000), ORIGINAL/SMALL date+4-digit-counter naming, per-file extension preservation, case-insensitive tiff/tif/jpg/jpeg matching, and preselection resolving to exactly one pattern, none, or ambiguous per AC-06(a)/(b)/(c)",
-      "files_hint": ["src/renderer/src/features/rename/lib/patterns.ts", "src/renderer/src/features/rename/lib/patterns.test.ts"]
+      "files_hint": [
+        "src/renderer/src/features/rename/lib/patterns.ts",
+        "src/renderer/src/features/rename/lib/patterns.test.ts"
+      ]
     },
     {
       "id": "T3",
       "title": "Extend fs:listFiles with folderDate and add dialog:selectFolderFromPath",
       "layer": "ports",
-      "deps": ["T1"],
-      "acs": ["AC-01", "AC-02", "AC-04", "AC-05", "AC-13"],
+      "deps": [
+        "T1"
+      ],
+      "acs": [
+        "AC-01",
+        "AC-02",
+        "AC-04",
+        "AC-05",
+        "AC-13"
+      ],
       "dod": "fs:listFiles response includes folderDate computed via ancestorDate.ts on every load; dialog:selectFolderFromPath validates stat+isDirectory+realpath before adopting selectedFolder and rejects non-directory/multi-item candidates; BatchRenamerApi in src/shared/ipc.ts and the preload bridge compile against the new shapes",
-      "files_hint": ["src/main/index.ts", "src/shared/ipc.ts", "src/preload/index.ts", "src/preload/index.d.ts"]
+      "files_hint": [
+        "src/main/index.ts",
+        "src/shared/ipc.ts",
+        "src/preload/index.ts",
+        "src/preload/index.d.ts"
+      ]
     },
     {
       "id": "T4",
       "title": "Fix mid-batch rollback to report unrestorable files",
       "layer": "ports",
       "deps": [],
-      "acs": ["AC-12"],
+      "acs": [
+        "AC-12"
+      ],
       "dod": "Two-phase rename executor extracted to src/main/lib/renameExecutor.ts; Vitest proves that when a restore-back-to-original also fails, the returned result names which specific files could not be restored, and that a clean rollback still reports the batch failed with the folder unchanged",
-      "files_hint": ["src/main/lib/renameExecutor.ts", "src/main/lib/renameExecutor.test.ts", "src/main/index.ts"]
+      "files_hint": [
+        "src/main/lib/renameExecutor.ts",
+        "src/main/lib/renameExecutor.test.ts",
+        "src/main/index.ts"
+      ]
     },
     {
       "id": "T5",
       "title": "Rewrite useRenamePlan to drive off Pattern + folderDate",
       "layer": "app",
-      "deps": ["T2", "T3"],
-      "acs": ["AC-03", "AC-05", "AC-06", "AC-07", "AC-08", "AC-09"],
+      "deps": [
+        "T2",
+        "T3"
+      ],
+      "acs": [
+        "AC-03",
+        "AC-05",
+        "AC-06",
+        "AC-07",
+        "AC-08",
+        "AC-09"
+      ],
       "dod": "useRenamePlan computes preview rows from the selected Pattern and loaded folderDate via patterns.ts, reuses buildRenamePlan/detectDuplicates from renameRules.ts for collision detection unchanged, and the same computation feeds both the preview and the operations sent to fs:renameFiles",
-      "files_hint": ["src/renderer/src/features/rename/hooks/useRenamePlan.ts"]
+      "files_hint": [
+        "src/renderer/src/features/rename/hooks/useRenamePlan.ts"
+      ]
     },
     {
       "id": "T6",
       "title": "Replace RuleForm with PatternBar",
       "layer": "ui",
-      "deps": ["T5"],
-      "acs": ["AC-03", "AC-04", "AC-06", "AC-07"],
+      "deps": [
+        "T5"
+      ],
+      "acs": [
+        "AC-03",
+        "AC-04",
+        "AC-06",
+        "AC-07"
+      ],
       "dod": "PatternBar.tsx renders a single-select SORT/ORIGINAL/SMALL bar wired into RenameView.tsx, picking ORIGINAL/SMALL with no date-bearing ancestor is blocked with the two accepted date formats named; RuleForm.tsx and FindReplaceRule/CaseTransformRule/SequentialNumberRule/applyRule are deleted from renameRules.ts and renameRules.test.ts, app still builds and existing renameRules tests pass",
       "files_hint": [
         "src/renderer/src/features/rename/components/PatternBar.tsx",
@@ -65,8 +118,15 @@
       "id": "T7",
       "title": "Add extension/size columns and collision marking to the dual lists",
       "layer": "ui",
-      "deps": ["T6"],
-      "acs": ["AC-07", "AC-08", "AC-09", "AC-10"],
+      "deps": [
+        "T6"
+      ],
+      "acs": [
+        "AC-07",
+        "AC-08",
+        "AC-09",
+        "AC-10"
+      ],
       "dod": "FileListTable and PreviewTable render name/extension/human-readable-size columns side by side in the same row order, colliding rows are visibly marked and Apply stays disabled while any collision exists, and successful Apply refreshes both lists",
       "files_hint": [
         "src/renderer/src/features/rename/components/FileListTable.tsx",
@@ -78,21 +138,98 @@
       "id": "T8",
       "title": "Add drag-and-drop folder import on the two-list area",
       "layer": "ui",
-      "deps": ["T3", "T7"],
-      "acs": ["AC-01", "AC-02", "AC-11", "AC-13"],
+      "deps": [
+        "T3",
+        "T7"
+      ],
+      "acs": [
+        "AC-01",
+        "AC-02",
+        "AC-11",
+        "AC-13"
+      ],
       "dod": "Dropping a single folder onto the two-list area resolves its path via webUtils.getPathForFile and loads it through dialog:selectFolderFromPath exactly as the existing Select Folder button does; dropping a file or multiple items is rejected with a plain-language message and the currently loaded folder is unchanged; dropping a new folder over an already-loaded one replaces it and discards any unapplied pattern selection with no confirmation prompt",
-      "files_hint": ["src/renderer/src/features/rename/RenameView.tsx", "src/renderer/src/App.tsx"]
+      "files_hint": [
+        "src/renderer/src/features/rename/RenameView.tsx",
+        "src/renderer/src/App.tsx"
+      ]
     },
     {
       "id": "T9",
       "title": "Add integration coverage for preselection and collision UI states",
       "layer": "tests",
-      "deps": ["T5", "T7"],
-      "acs": ["AC-04", "AC-05", "AC-06", "AC-07"],
+      "deps": [
+        "T5",
+        "T7"
+      ],
+      "acs": [
+        "AC-04",
+        "AC-05",
+        "AC-06",
+        "AC-07"
+      ],
       "dod": "useRenamePlan.test.ts covers the three preselection outcomes (single match, no match, ambiguous match) end to end through patterns.ts + folderDate, and PreviewTable.test.tsx covers the collision-marked/Apply-disabled state",
       "files_hint": [
         "src/renderer/src/features/rename/hooks/useRenamePlan.test.ts",
         "src/renderer/src/features/rename/components/PreviewTable.test.tsx"
+      ]
+    },
+    {
+      "id": "T10",
+      "title": "Sort fs:listFiles output with case-insensitive natural sort",
+      "layer": "ports",
+      "deps": [],
+      "acs": [
+        "AC-01",
+        "AC-11",
+        "AC-13"
+      ],
+      "dod": "fs:listFiles entries are sorted with localeCompare(numeric, base sensitivity) before being returned; a test pins file2 before file10 and case-insensitive ordering",
+      "files_hint": [
+        "src/main/index.ts",
+        "src/main/index.test.ts"
+      ]
+    },
+    {
+      "id": "T11",
+      "title": "Fix rollback to correctly restore phase-2-completed files",
+      "layer": "ports",
+      "deps": [],
+      "acs": [
+        "AC-12"
+      ],
+      "dod": "renameExecutor tracks which ops completed phase 2 (temp->new) separately from phase-1-only completions; rollback restores phase-2-completed ops new->old and phase-1-only ops temp->old; a test proves this when op0 completes phase 2 before op1's phase 2 fails",
+      "files_hint": [
+        "src/main/lib/renameExecutor.ts",
+        "src/main/lib/renameExecutor.test.ts"
+      ]
+    },
+    {
+      "id": "T12",
+      "title": "Document Finder folder-click scope + test argv parsing",
+      "layer": "ports",
+      "deps": [],
+      "acs": [],
+      "dod": "fix record documents the Finder single-instance/folder-click scope added in 5d3ff8a; folderPathFromArgv gets a unit test covering flag-value and multi-arg argv",
+      "files_hint": [
+        "src/main/index.ts",
+        "src/main/index.test.ts",
+        "docs/features/layout/_fixes"
+      ]
+    },
+    {
+      "id": "T13",
+      "title": "Add real drop-event tests for RenameView",
+      "layer": "tests",
+      "deps": [],
+      "acs": [
+        "AC-01",
+        "AC-02",
+        "AC-13"
+      ],
+      "dod": "RenameView tests fire actual drop events: 0/2 dropped items reject with alert + listFiles not called, 1 dropped folder calls selectFolderFromPath",
+      "files_hint": [
+        "src/renderer/src/features/rename/RenameView.test.tsx"
       ]
     }
   ]

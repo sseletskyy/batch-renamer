@@ -14,5 +14,9 @@
 | T7 | Extension/size columns + collision marking | ui | Sergiy Seletskyy | M | T6 | done |
 | T8 | Drag-and-drop folder import | ui | Sergiy Seletskyy | M | T3, T7 | done |
 | T9 | Integration coverage for preselection + collision UI | tests | Sergiy Seletskyy | S | T5, T7 | done |
+| T10 | Sort `fs:listFiles` output (natural, case-insensitive) | ports | Sergiy Seletskyy | XS | — | done |
+| T11 | Fix rollback to correctly restore phase-2-completed files | ports | Sergiy Seletskyy | XS | — | done |
+| T12 | Document Finder folder-click scope + test argv parsing | ports | Sergiy Seletskyy | XS | — | done |
+| T13 | Add real drop-event tests for RenameView | tests | Sergiy Seletskyy | XS | — | done |
 
-**Total:** 9 tasks, ~1.5 person-weeks (S-size feature).
+**Total:** 9 tasks, ~1.5 person-weeks (S-size feature), + 4 review-followup tasks (T10-T13).
