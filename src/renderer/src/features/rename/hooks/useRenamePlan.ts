@@ -1,38 +1,40 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import type { FileEntry } from '@shared/ipc'
 import { buildRenamePlan } from '../lib/renameRules'
 import type { RenamePlanResult } from '../lib/renameRules'
+import { computeNewNames, preselectPattern } from '../lib/patterns'
+import type { Pattern } from '../lib/patterns'
 
-export function useRenamePlan(files: FileEntry[]): {
+export interface UseRenamePlanResult {
+  pattern: Pattern | null
+  setPattern: (pattern: Pattern | null) => void
   plan: RenamePlanResult
-  setFindReplaceRule: (find: string, replace: string) => void
-} {
-  const [find, setFind] = useState('')
-  const [replace, setReplace] = useState('')
+  // ORIGINAL/SMALL picked with no date-bearing ancestor folder (AC-04) - preview is
+  // left as an identity plan and Apply must stay disabled.
+  patternBlocked: boolean
+}
+
+export function useRenamePlan(files: FileEntry[], folderDate: string | null): UseRenamePlanResult {
+  const [pattern, setPattern] = useState<Pattern | null>(null)
+  // Tracks the last `files` reference we've reacted to, so a new folder's contents
+  // (a new array, including the very first load and AC-13's folder switch) resets
+  // the pattern to the fresh preselection, discarding any prior manual pick - without
+  // an extra render pass through useEffect (see react.dev "adjusting state on props change").
+  const [lastFiles, setLastFiles] = useState(files)
+
+  if (files !== lastFiles) {
+    setLastFiles(files)
+    setPattern(preselectPattern(files, folderDate))
+  }
+
+  const fileNames = useMemo(() => files.filter((f) => !f.isDirectory).map((f) => f.name), [files])
+
+  const patternBlocked = pattern !== null && pattern !== 'SORT' && folderDate === null
 
   const plan: RenamePlanResult = useMemo(() => {
-    const rules =
-      find === ''
-        ? []
-        : [
-            {
-              type: 'find-replace' as const,
-              find,
-              replace,
-              mode: 'literal' as const,
-              caseSensitive: false
-            }
-          ]
-    return buildRenamePlan(
-      files.filter((f) => !f.isDirectory).map((f) => f.name),
-      rules
-    )
-  }, [files, find, replace])
+    if (!pattern || patternBlocked) return buildRenamePlan(fileNames, fileNames)
+    return buildRenamePlan(fileNames, computeNewNames(pattern, fileNames, folderDate))
+  }, [fileNames, pattern, folderDate, patternBlocked])
 
-  const setFindReplaceRule = useCallback((nextFind: string, nextReplace: string) => {
-    setFind(nextFind)
-    setReplace(nextReplace)
-  }, [])
-
-  return { plan, setFindReplaceRule }
+  return { pattern, setPattern, plan, patternBlocked }
 }
