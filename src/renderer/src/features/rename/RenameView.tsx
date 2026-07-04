@@ -85,7 +85,14 @@ export function RenameView(): React.JSX.Element {
           {dropError}
         </p>
       )}
-      <div onDragOver={handleDragOver} onDrop={handleDrop}>
+      {/* ponytail: min-h keeps this a real drop target even when PreviewTable's
+          empty state is one line of text (AC-01's "no folder loaded" case) */}
+      <div
+        className="min-h-[16rem]"
+        data-testid="drop-zone"
+        onDragOver={handleDragOver}
+        onDrop={handleDrop}
+      >
         <PreviewTable items={plan.items} duplicateNames={plan.duplicateNames} files={files} />
       </div>
       <ApplyButton
