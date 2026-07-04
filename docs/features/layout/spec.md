@@ -192,5 +192,5 @@ Decision override: the third pattern's canonical name is **ORIGINAL**, not "ORIG
 
 ## 8. Open questions
 
-- [ ] Should the "no pattern matched" case (AC-06) offer a sensible last-resort default (e.g. always fall back to SORT) instead of leaving nothing selected? Default now: no fallback — the Desktop user must choose manually. — owner: Sergiy Seletskyy, due: before `sdd:design layout`
-- [ ] Should drag-and-drop accept a folder dropped anywhere on the window, or only onto the specific two-list area described in the TODO? Default now: only the two-list area (matches the TODO's literal wording "drag a folder... to the middle section"). — owner: Sergiy Seletskyy, due: before `sdd:design layout`
+- [x] Should the "no pattern matched" case (AC-06) offer a sensible last-resort default (e.g. always fall back to SORT) instead of leaving nothing selected? **Resolved during `sdd:design layout`:** no fallback — the Desktop user must choose manually, confirmed as stated in the spec's own default.
+- [x] Should drag-and-drop accept a folder dropped anywhere on the window, or only onto the specific two-list area described in the TODO? **Resolved during `sdd:design layout`:** only the two-list area (matches the TODO's literal wording "drag a folder... to the middle section"), confirmed as stated in the spec's own default.
