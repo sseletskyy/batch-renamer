@@ -20,8 +20,19 @@ export interface RenameFilesResult {
   outcomes: RenameOutcome[]
 }
 
+export interface ListFilesResult {
+  files: FileEntry[]
+  folderDate: string | null
+}
+
+export interface SelectFolderFromPathResult {
+  folder: string | null
+  error?: string
+}
+
 export interface BatchRenamerApi {
   selectFolder(): Promise<string | null>
-  listFiles(): Promise<FileEntry[]>
+  selectFolderFromPath(candidatePath: string): Promise<SelectFolderFromPathResult>
+  listFiles(): Promise<ListFilesResult>
   renameFiles(operations: RenameOperation[]): Promise<RenameFilesResult>
 }

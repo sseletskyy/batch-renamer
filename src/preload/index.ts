@@ -5,6 +5,8 @@ import type { BatchRenamerApi, RenameOperation } from '@shared/ipc'
 // Custom APIs for renderer
 const api: BatchRenamerApi = {
   selectFolder: () => ipcRenderer.invoke('dialog:selectFolder'),
+  selectFolderFromPath: (candidatePath: string) =>
+    ipcRenderer.invoke('dialog:selectFolderFromPath', candidatePath),
   listFiles: () => ipcRenderer.invoke('fs:listFiles'),
   renameFiles: (operations: RenameOperation[]) => ipcRenderer.invoke('fs:renameFiles', operations)
 }

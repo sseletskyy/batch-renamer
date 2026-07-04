@@ -16,7 +16,7 @@ export function RenameView(): React.JSX.Element {
     const selected = await window.api.selectFolder()
     if (!selected) return
     setFolder(selected)
-    setFiles(await window.api.listFiles())
+    setFiles((await window.api.listFiles()).files)
   }
 
   async function handleApply(): Promise<void> {
@@ -25,7 +25,7 @@ export function RenameView(): React.JSX.Element {
       .map(({ oldName, newName }) => ({ oldName, newName }))
     if (operations.length === 0) return
     const result = await window.api.renameFiles(operations)
-    if (result.ok) setFiles(await window.api.listFiles())
+    if (result.ok) setFiles((await window.api.listFiles()).files)
   }
 
   return (

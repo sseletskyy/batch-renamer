@@ -4,9 +4,17 @@ import { readdir, stat, rename } from 'fs/promises'
 import { randomUUID } from 'crypto'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
-import type { FileEntry, RenameOperation, RenameFilesResult } from '@shared/ipc'
+import type {
+  FileEntry,
+  ListFilesResult,
+  RenameOperation,
+  RenameFilesResult,
+  SelectFolderFromPathResult
+} from '@shared/ipc'
 import { resolveWithinRoot } from './lib/safePath'
 import { validateRenameOperations } from './lib/renamePlanValidation'
+import { findAncestorDate } from './lib/ancestorDate'
+import { resolveFolderPath } from './lib/folderPath'
 
 // The renderer never supplies a folder path directly - it can only trigger
 // dialog:selectFolder, which is the sole way this variable is set. This keeps
@@ -68,8 +76,8 @@ app.whenReady().then(() => {
     return selectedFolder
   })
 
-  ipcMain.handle('fs:listFiles', async (): Promise<FileEntry[]> => {
-    if (!selectedFolder) return []
+  ipcMain.handle('fs:listFiles', async (): Promise<ListFilesResult> => {
+    if (!selectedFolder) return { files: [], folderDate: null }
     const names = await readdir(selectedFolder)
     const entries: FileEntry[] = []
     for (const name of names) {
@@ -82,8 +90,22 @@ app.whenReady().then(() => {
         extension: extIdx > 0 ? name.slice(extIdx) : ''
       })
     }
-    return entries
+    return { files: entries, folderDate: findAncestorDate(selectedFolder) }
   })
+
+  ipcMain.handle(
+    'dialog:selectFolderFromPath',
+    async (_event, candidatePath: string): Promise<SelectFolderFromPathResult> => {
+      try {
+        const folder = await resolveFolderPath(candidatePath)
+        selectedFolder = folder
+        return { folder }
+      } catch (error) {
+        const message = error instanceof Error ? error.message : 'Invalid folder'
+        return { folder: null, error: message }
+      }
+    }
+  )
 
   ipcMain.handle(
     'fs:renameFiles',
