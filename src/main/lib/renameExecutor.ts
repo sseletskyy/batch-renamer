@@ -17,6 +17,7 @@ export async function executeRenamePlan(
     tempName: `.batch-renamer-tmp-${randomUUID()}`
   }))
   const completedTemp: typeof withTemp = []
+  const completedFinal: typeof withTemp = []
 
   try {
     for (const op of withTemp) {
@@ -26,13 +27,15 @@ export async function executeRenamePlan(
     const outcomes: RenameFilesResult['outcomes'] = []
     for (const op of withTemp) {
       await rename(resolvePath(op.tempName), resolvePath(op.newName))
+      completedFinal.push(op)
       outcomes.push({ oldName: op.oldName, newName: op.newName, success: true })
     }
     return { ok: true, outcomes }
   } catch (error) {
     // Best-effort rollback - not a true filesystem transaction.
+    const stillTemp = completedTemp.filter((op) => !completedFinal.includes(op))
     const unrestorableFiles: string[] = []
-    for (const op of completedTemp) {
+    for (const op of stillTemp) {
       try {
         await rename(resolvePath(op.tempName), resolvePath(op.oldName))
       } catch {
@@ -40,9 +43,14 @@ export async function executeRenamePlan(
       }
     }
     const message = error instanceof Error ? error.message : 'Rename failed'
+    const finalSet = new Set(completedFinal.map((op) => op.oldName))
     return {
       ok: false,
-      outcomes: operations.map((op) => ({ ...op, success: false, error: message })),
+      outcomes: operations.map((op) =>
+        finalSet.has(op.oldName)
+          ? { oldName: op.oldName, newName: op.newName, success: true }
+          : { ...op, success: false, error: message }
+      ),
       ...(unrestorableFiles.length > 0 ? { unrestorableFiles } : {})
     }
   }

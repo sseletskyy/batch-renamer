@@ -45,6 +45,29 @@ describe('executeRenamePlan', () => {
     expect(result.unrestorableFiles).toBeUndefined()
   })
 
+  it('reports an already-renamed file as success and only rolls back the still-temp ones', async () => {
+    const operations: RenameOperation[] = [
+      { oldName: 'a.txt', newName: 'b.txt' },
+      { oldName: 'b.txt', newName: 'a.txt' }
+    ]
+    // Calls happen in order: phase1(op0), phase1(op1),
+    // phase2(op0) [succeeds - op0 is now at newName], phase2(op1) [fails],
+    // rollback(op1 temp->old).
+    let callIndex = 0
+    const result = await executeRenamePlan(operations, {
+      resolvePath,
+      rename: async () => {
+        if (callIndex++ === 3) throw new Error('disk full')
+      }
+    })
+    expect(result.ok).toBe(false)
+    expect(result.outcomes).toEqual([
+      { oldName: 'a.txt', newName: 'b.txt', success: true },
+      { oldName: 'b.txt', newName: 'a.txt', success: false, error: 'disk full' }
+    ])
+    expect(result.unrestorableFiles).toBeUndefined()
+  })
+
   it('names the files that could not be restored when rollback itself fails', async () => {
     const operations: RenameOperation[] = [
       { oldName: 'a.txt', newName: 'b.txt' },
