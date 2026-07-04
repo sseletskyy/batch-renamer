@@ -171,7 +171,19 @@ sequenceDiagram
         Main->>FS: walk ancestors for a date-shaped folder name
         Main-->>Renderer: files plus folderDate
         Renderer->>Renderer: preselect a pattern from files and folderDate
-        Renderer-->>User: shows current names and previewed new names side by side
+        alt exactly one preselection rule matches
+            Renderer-->>User: shows the preselected pattern, current and previewed new names side by side
+        else no rule matches, or more than one matches
+            Renderer-->>User: shows no pattern preselected, a manual choice is required
+        end
+        opt Desktop user picks a pattern manually
+            User->>Renderer: selects SORT, ORIGINAL, or SMALL
+            alt ORIGINAL or SMALL picked with no date-bearing ancestor folder
+                Renderer-->>User: blocks the pattern, names the two accepted date formats
+            else pattern usable
+                Renderer-->>User: recomputes the previewed new names
+            end
+        end
         User->>Renderer: clicks Apply
         alt a collision exists
             Renderer-->>User: Apply stays disabled, colliding files named
@@ -208,7 +220,9 @@ sequenceDiagram
     Renderer-->>User: shows the failure reason, nothing left partially renamed
 ```
 
-Flow 1 covers AC-01/02/03/04/05/06/07/08/09/13; flow 2 covers AC-12 (the mid-batch rollback is materially different runtime behaviour, not a branch of the happy path). AC-10 (extension/size columns) and AC-11 (picker fallback) are structural/UI, not separate runtime flows — AC-11 reuses flow 1 from the `dialog:selectFolder` step onward (unchanged from today).
+Flow 1 covers AC-01/02/03/04/05/06/07/08/09/13, with dedicated `alt`/`opt` branches for the preselection outcome (AC-05/06) and for a manual pattern pick that AC-04 blocks; flow 2 covers AC-12 (the mid-batch rollback is materially different runtime behaviour, not a branch of the happy path). AC-10 (extension/size columns) and AC-11 (picker fallback) are structural/UI, not separate runtime flows — AC-11 reuses flow 1 from the `dialog:selectFolder` step onward (unchanged from today).
+
+**Use-case → flow coverage:** US-01→flow 1 (drag path) + AC-11 note (picker path, reused); US-02→AC-11 note; US-03→flow 1 preview step; US-04→flow 1 manual-pick `opt`; US-05→flow 1 preselection `alt`; US-06→AC-10 note (structural, not runtime); US-07→flow 1 Apply/collision branch + flow 2 (rollback). No user story is left without a flow.
 
 ## 7. Deployment view
 
