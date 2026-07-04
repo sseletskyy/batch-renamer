@@ -18,6 +18,7 @@ export interface RenameOutcome extends RenameOperation {
 export interface RenameFilesResult {
   ok: boolean
   outcomes: RenameOutcome[]
+  unrestorableFiles?: string[]
 }
 
 export interface ListFilesResult {

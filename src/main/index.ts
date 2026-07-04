@@ -1,7 +1,6 @@
 import { app, shell, BrowserWindow, ipcMain, dialog } from 'electron'
 import { join } from 'path'
 import { readdir, stat, rename } from 'fs/promises'
-import { randomUUID } from 'crypto'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import type {
@@ -15,6 +14,7 @@ import { resolveWithinRoot } from './lib/safePath'
 import { validateRenameOperations } from './lib/renamePlanValidation'
 import { findAncestorDate } from './lib/ancestorDate'
 import { resolveFolderPath } from './lib/folderPath'
+import { executeRenamePlan } from './lib/renameExecutor'
 
 // The renderer never supplies a folder path directly - it can only trigger
 // dialog:selectFolder, which is the sole way this variable is set. This keeps
@@ -128,40 +128,10 @@ app.whenReady().then(() => {
         }
       }
 
-      // Two-phase rename (old -> temp -> new) so permutations/swaps never
-      // collide mid-flight; the OS gives us no cross-file rename transaction.
-      const withTemp = operations.map((op) => ({
-        ...op,
-        tempName: `.batch-renamer-tmp-${randomUUID()}`
-      }))
-      const completedTemp: typeof withTemp = []
-
-      try {
-        for (const op of withTemp) {
-          await rename(resolveWithinRoot(root, op.oldName), resolveWithinRoot(root, op.tempName))
-          completedTemp.push(op)
-        }
-        const outcomes: RenameFilesResult['outcomes'] = []
-        for (const op of withTemp) {
-          await rename(resolveWithinRoot(root, op.tempName), resolveWithinRoot(root, op.newName))
-          outcomes.push({ oldName: op.oldName, newName: op.newName, success: true })
-        }
-        return { ok: true, outcomes }
-      } catch (error) {
-        // Best-effort rollback - not a true filesystem transaction.
-        for (const op of completedTemp) {
-          try {
-            await rename(resolveWithinRoot(root, op.tempName), resolveWithinRoot(root, op.oldName))
-          } catch {
-            // Original name could not be restored; surfaced to the user via the error below.
-          }
-        }
-        const message = error instanceof Error ? error.message : 'Rename failed'
-        return {
-          ok: false,
-          outcomes: operations.map((op) => ({ ...op, success: false, error: message }))
-        }
-      }
+      return executeRenamePlan(operations, {
+        rename,
+        resolvePath: (name) => resolveWithinRoot(root, name)
+      })
     }
   )
 
