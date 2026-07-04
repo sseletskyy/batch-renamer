@@ -17,7 +17,7 @@ Today's Batch Renamer asks the Desktop user to pick a folder, then hand-write a 
 
 This spec exists now because the find/replace-based rule form has reached the point where it costs more typing than it saves: every batch requires re-deriving the same find/replace pattern by hand, with no memory of "this is just the SORT convention again."
 
-The committed approach: replace the free-form find/replace rule with three named, parameterless **patterns** (SORT, ORIGINAL, SMALL) the Desktop user picks from directly; add drag-and-drop folder import alongside the existing folder-picker button; and reshape the middle of the screen into two side-by-side lists (current names vs. previewed new names) so the effect of a pattern is visible before the Desktop user commits. The system also **preselects** a pattern automatically from the folder's file extensions and existing filenames, so the common case needs no manual pattern choice at all.
+The committed approach: replace the free-form find/replace rule with three named, parameterless **patterns** (SORT, ORIGINAL, SMALL) the Desktop user picks from directly; add drag-and-drop folder import alongside the existing folder-picker button; and reshape the middle of the screen into one table with old and new names side by side per row (current name vs. previewed new name) so the effect of a pattern is visible before the Desktop user commits. The system also **preselects** a pattern automatically from the folder's file extensions and existing filenames, so the common case needs no manual pattern choice at all.
 
 Decision override: the third pattern's canonical name is **ORIGINAL**, not "ORIGIN" — `docs/TODO.md` uses both spellings inconsistently (introducing the pattern as "ORIGIN" but naming it "ORIGINAL" in the preselection rule); the Desktop user confirmed ORIGINAL is correct — rationale: matches the user's stated intent, verified directly rather than guessed.
 
@@ -51,7 +51,7 @@ Decision override: the third pattern's canonical name is **ORIGINAL**, not "ORIG
 ### US-03: Preview old vs. new names side by side
 
 **As a** Desktop user
-**I want** to see the current filenames and the previewed new filenames in two lists at once
+**I want** to see the current filenames and the previewed new filenames together, old vs. new, at once
 **So that** I can check the effect of a pattern before committing to an irreversible rename
 
 ### US-04: Choose a rename pattern
@@ -89,7 +89,7 @@ Decision override: the third pattern's canonical name is **ORIGINAL**, not "ORIG
 
 **Given** the Desktop user has the app open with no folder loaded
 **When** the Desktop user drags a folder from Finder onto the app's file-list area
-**Then** the system loads that folder's files into the left-hand list, sorted alphabetically (case-insensitive natural sort, so `file2` sorts before `file10`), exactly as if the user had used the Select Folder button
+**Then** the system loads that folder's files into the table's "Name" column, sorted alphabetically (case-insensitive natural sort, so `file2` sorts before `file10`), exactly as if the user had used the Select Folder button
 
 ### AC-02 (US-01) — error
 
@@ -101,7 +101,7 @@ Decision override: the third pattern's canonical name is **ORIGINAL**, not "ORIG
 
 **Given** a folder is loaded and no pattern is selected yet
 **When** the Desktop user picks the SORT pattern from the top bar
-**Then** the right-hand list immediately shows each file's previewed new name following the SORT sequence (starting at 0020, incrementing by 20), and the Apply button becomes available
+**Then** the table's "New name" column immediately shows each file's previewed new name following the SORT sequence (starting at 0020, incrementing by 20), and the Apply button becomes available
 
 ### AC-04 (US-04) — domain invariant
 
@@ -131,19 +131,19 @@ Decision override: the third pattern's canonical name is **ORIGINAL**, not "ORIG
 
 **Given** a folder is loaded, a pattern is selected, and the preview shows no collisions
 **When** the Desktop user clicks Apply
-**Then** the system renames every listed file to its previewed new name and refreshes both lists to reflect the renamed folder
+**Then** the system renames every listed file to its previewed new name and refreshes the table to reflect the renamed folder
 
 ### AC-09 (US-03) — happy path
 
 **Given** a folder is loaded and a pattern is selected
 **When** the Desktop user looks at the middle of the screen
-**Then** the left list shows the current filenames and the right list shows the previewed new names in the same row order, so each row is a direct old-vs-new comparison
+**Then** the system shows one table with a row per file, a "Name" column with the current filename and a "New name" column with the previewed new name side by side in that row, so each row is a direct old-vs-new comparison
 
 ### AC-10 (US-06) — happy path
 
 **Given** a folder is loaded
-**When** the Desktop user looks at either list
-**Then** each row shows that file's name, extension, and size (human-readable, e.g. `12.3 KB`, `1.4 MB`) as separate columns
+**When** the Desktop user looks at the table
+**Then** each row shows that file's name, new name, extension, and size (human-readable, e.g. `12.3 KB`, `1.4 MB`) as separate columns, with extension and size appearing once per row (not duplicated)
 
 ### AC-11 (US-02) — happy path
 

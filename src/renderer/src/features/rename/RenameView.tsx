@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import type { FileEntry, RenameOperation } from '@shared/ipc'
 import { FolderPicker } from './components/FolderPicker'
-import { FileListTable } from './components/FileListTable'
 import { PatternBar } from './components/PatternBar'
 import { PreviewTable } from './components/PreviewTable'
 import { ApplyButton } from './components/ApplyButton'
@@ -72,13 +71,8 @@ export function RenameView(): React.JSX.Element {
           {dropError}
         </p>
       )}
-      <div className="flex gap-4" onDragOver={handleDragOver} onDrop={handleDrop}>
-        <div className="flex-1">
-          <FileListTable files={files} />
-        </div>
-        <div className="flex-1">
-          <PreviewTable items={plan.items} duplicateNames={plan.duplicateNames} files={files} />
-        </div>
+      <div onDragOver={handleDragOver} onDrop={handleDrop}>
+        <PreviewTable items={plan.items} duplicateNames={plan.duplicateNames} files={files} />
       </div>
       <ApplyButton
         disabled={

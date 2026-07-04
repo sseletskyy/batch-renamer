@@ -24,6 +24,20 @@ describe('PreviewTable', () => {
     expect(screen.getByText('100 B')).toBeInTheDocument()
   })
 
+  it('renders name once, alongside new name, extension, and size (AC-09/AC-10, no duplicate columns)', () => {
+    render(
+      <PreviewTable
+        items={[{ index: 0, oldName: 'a.txt', newName: 'b.txt', changed: true }]}
+        duplicateNames={[]}
+        files={[file('a.txt', 100)]}
+      />
+    )
+    expect(screen.getByText('a.txt')).toBeInTheDocument()
+    expect(screen.getByText('b.txt')).toBeInTheDocument()
+    expect(screen.getAllByText('.txt')).toHaveLength(1)
+    expect(screen.getAllByText('100 B')).toHaveLength(1)
+  })
+
   it('shows a duplicate warning banner naming the colliding files', () => {
     render(
       <PreviewTable
