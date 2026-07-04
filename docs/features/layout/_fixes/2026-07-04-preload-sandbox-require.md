@@ -3,7 +3,7 @@ slug: layout
 date: 2026-07-04
 triage: regression
 acs: [AC-01, AC-11]
-commit: <filled-after-commit>
+commit: d7e6982ce17d9221aaddd18e205fdb1fe3e74a66
 recurrence_of: none
 ---
 
