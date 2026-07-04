@@ -7,7 +7,11 @@ export default defineConfig({
     resolve: { alias: { '@shared': resolve('src/shared') } }
   },
   preload: {
-    resolve: { alias: { '@shared': resolve('src/shared') } }
+    resolve: { alias: { '@shared': resolve('src/shared') } },
+    // sandbox: true (src/main/index.ts) means the preload loader can't
+    // `require()` node_modules at runtime - everything it needs must be
+    // bundled into the single output file.
+    build: { externalizeDeps: false }
   },
   renderer: {
     resolve: {
