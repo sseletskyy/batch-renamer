@@ -53,6 +53,20 @@ describe('PreviewTable', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('c.txt')
   })
 
+  it('caps the visible list height and scrolls instead of growing past 15 rows (AC-15)', () => {
+    const files20 = Array.from({ length: 20 }, (_, i) => file(`f${i}.txt`))
+    const items20 = files20.map((f, i) => ({
+      index: i,
+      oldName: f.name,
+      newName: f.name,
+      changed: false
+    }))
+    render(<PreviewTable items={items20} duplicateNames={[]} files={files20} />)
+    const scrollArea = screen.getByTestId('preview-table-scroll')
+    expect(scrollArea).toHaveClass('overflow-y-auto')
+    expect(scrollArea).toHaveClass('max-h-[28rem]')
+  })
+
   it('visibly marks the colliding rows (AC-07)', () => {
     render(
       <PreviewTable

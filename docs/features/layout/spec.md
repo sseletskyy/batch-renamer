@@ -170,6 +170,13 @@ Decision override: the third pattern's canonical name is **ORIGINAL**, not "ORIG
 **When** the Desktop user drags in or picks a different folder
 **Then** the system replaces the loaded folder and its preview with the newly imported folder, exactly as if it were the first import (AC-01/AC-11), discarding any unapplied pattern selection with no confirmation prompt
 
+### AC-15 (US-03) — domain invariant
+<!-- added-by-fix: 2026-07-04 -->
+
+**Given** a folder is loaded with more files than fit in 15 rows
+**When** the Desktop user looks at the table
+**Then** the system caps the visible table area at 15 rows and makes it scrollable, so the rest of the app layout stays fixed and only the file list scrolls
+
 ## 6. Non-functional requirements
 
 | Aspect | Target | Measurement |
