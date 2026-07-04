@@ -17,8 +17,9 @@ import { resolveFolderPath } from './lib/folderPath'
 import { executeRenamePlan } from './lib/renameExecutor'
 
 // The renderer never supplies a folder path directly - it can only trigger
-// dialog:selectFolder, which is the sole way this variable is set. This keeps
-// "which directory are we operating on" entirely main-process-owned.
+// dialog:selectFolder/dialog:selectFolderFromPath to set it, or
+// dialog:clearFolder to reset it to null. This keeps "which directory are we
+// operating on" entirely main-process-owned.
 let selectedFolder: string | null = null
 
 function createWindow(): void {
@@ -91,6 +92,10 @@ app.whenReady().then(() => {
       })
     }
     return { files: entries, folderDate: findAncestorDate(selectedFolder) }
+  })
+
+  ipcMain.handle('dialog:clearFolder', async (): Promise<void> => {
+    selectedFolder = null
   })
 
   ipcMain.handle(

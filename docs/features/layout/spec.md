@@ -177,6 +177,13 @@ Decision override: the third pattern's canonical name is **ORIGINAL**, not "ORIG
 **When** the Desktop user looks at the table
 **Then** the system caps the visible table area at 15 rows and makes it scrollable, so the rest of the app layout stays fixed and only the file list scrolls
 
+### AC-16 (US-02) — happy path
+<!-- added-by-fix: 2026-07-04 -->
+
+**Given** a folder is loaded
+**When** the Desktop user looks at the folder row
+**Then** the system shows a green Refresh button and a red Clear button between the Select Folder button and the folder path — Refresh re-reads the current folder's contents into the table without changing the loaded folder, and Clear discards the loaded folder (clearing the selection in both the renderer and the main process) and returns the app to its no-folder-loaded state; neither button appears when no folder is loaded
+
 ## 6. Non-functional requirements
 
 | Aspect | Target | Measurement |

@@ -36,4 +36,5 @@ export interface BatchRenamerApi {
   selectFolderFromPath(candidatePath: string): Promise<SelectFolderFromPathResult>
   listFiles(): Promise<ListFilesResult>
   renameFiles(operations: RenameOperation[]): Promise<RenameFilesResult>
+  clearFolder(): Promise<void>
 }

@@ -40,6 +40,21 @@ export function RenameView(): React.JSX.Element {
     await loadFolder(selected)
   }
 
+  async function handleRefresh(): Promise<void> {
+    if (!folder) return
+    setDropError(null)
+    await loadFolder(folder)
+  }
+
+  async function handleClear(): Promise<void> {
+    await window.api.clearFolder()
+    setDropError(null)
+    setJustApplied(false)
+    setFolder(null)
+    setFiles([])
+    setFolderDate(null)
+  }
+
   async function handleApply(): Promise<void> {
     const operations: RenameOperation[] = plan.items
       .filter((i) => i.changed)
@@ -85,7 +100,12 @@ export function RenameView(): React.JSX.Element {
       onDrop={handleDrop}
     >
       <h1 className="text-xl font-semibold">Batch Renamer</h1>
-      <FolderPicker folder={folder} onSelect={handleSelectFolder} />
+      <FolderPicker
+        folder={folder}
+        onSelect={handleSelectFolder}
+        onRefresh={handleRefresh}
+        onClear={handleClear}
+      />
       <p className="text-xs text-gray-500">Or drag a folder anywhere onto this window.</p>
       <PatternBar pattern={pattern} onSelect={handlePatternSelect} blocked={patternBlocked} />
       {dropError && (
