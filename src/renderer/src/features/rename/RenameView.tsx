@@ -11,15 +11,21 @@ export function RenameView(): React.JSX.Element {
   const [folder, setFolder] = useState<string | null>(null)
   const [files, setFiles] = useState<FileEntry[]>([])
   const [folderDate, setFolderDate] = useState<string | null>(null)
+  const [dropError, setDropError] = useState<string | null>(null)
   const { pattern, setPattern, plan, patternBlocked } = useRenamePlan(files, folderDate)
 
-  async function handleSelectFolder(): Promise<void> {
-    const selected = await window.api.selectFolder()
-    if (!selected) return
+  async function loadFolder(selected: string): Promise<void> {
     setFolder(selected)
     const result = await window.api.listFiles()
     setFiles(result.files)
     setFolderDate(result.folderDate)
+  }
+
+  async function handleSelectFolder(): Promise<void> {
+    const selected = await window.api.selectFolder()
+    if (!selected) return
+    setDropError(null)
+    await loadFolder(selected)
   }
 
   async function handleApply(): Promise<void> {
@@ -35,12 +41,38 @@ export function RenameView(): React.JSX.Element {
     }
   }
 
+  function handleDragOver(event: React.DragEvent<HTMLDivElement>): void {
+    event.preventDefault()
+  }
+
+  async function handleDrop(event: React.DragEvent<HTMLDivElement>): Promise<void> {
+    event.preventDefault()
+    const dropped = event.dataTransfer.files
+    if (dropped.length !== 1) {
+      setDropError('Only a single folder can be dropped.')
+      return
+    }
+    const candidatePath = window.electron.webUtils.getPathForFile(dropped[0])
+    const result = await window.api.selectFolderFromPath(candidatePath)
+    if (!result.folder) {
+      setDropError(result.error ?? 'Only a single folder can be dropped.')
+      return
+    }
+    setDropError(null)
+    await loadFolder(result.folder)
+  }
+
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-4 p-6">
       <h1 className="text-xl font-semibold">Batch Renamer</h1>
       <FolderPicker folder={folder} onSelect={handleSelectFolder} />
       <PatternBar pattern={pattern} onSelect={setPattern} blocked={patternBlocked} />
-      <div className="flex gap-4">
+      {dropError && (
+        <p role="alert" className="rounded bg-red-100 px-3 py-2 text-sm text-red-800">
+          {dropError}
+        </p>
+      )}
+      <div className="flex gap-4" onDragOver={handleDragOver} onDrop={handleDrop}>
         <div className="flex-1">
           <FileListTable files={files} />
         </div>
