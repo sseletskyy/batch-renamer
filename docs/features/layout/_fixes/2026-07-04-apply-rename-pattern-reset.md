@@ -3,7 +3,7 @@ slug: layout
 date: 2026-07-04
 triage: gap
 acs: [AC-14]
-commit: <fill-after-commit>
+commit: 59b5def2574658a1d5d982850f75a7f2e6d20159
 recurrence_of: none
 ---
 
