@@ -88,7 +88,7 @@ Decision override: the third pattern's canonical name is **ORIGINAL**, not "ORIG
 ### AC-01 (US-01) — happy path
 
 **Given** the Desktop user has the app open with no folder loaded
-**When** the Desktop user drags a folder from Finder onto the app's file-list area
+**When** the Desktop user drags a folder from Finder anywhere onto the app window
 **Then** the system loads that folder's files into the table's "Name" column, sorted alphabetically (case-insensitive natural sort, so `file2` sorts before `file10`), exactly as if the user had used the Select Folder button
 
 ### AC-02 (US-01) — error
@@ -207,4 +207,4 @@ Decision override: the third pattern's canonical name is **ORIGINAL**, not "ORIG
 ## 8. Open questions
 
 - [x] Should the "no pattern matched" case (AC-06) offer a sensible last-resort default (e.g. always fall back to SORT) instead of leaving nothing selected? **Resolved during `sdd:design layout`:** no fallback — the Desktop user must choose manually, confirmed as stated in the spec's own default.
-- [x] Should drag-and-drop accept a folder dropped anywhere on the window, or only onto the specific two-list area described in the TODO? **Resolved during `sdd:design layout`:** only the two-list area (matches the TODO's literal wording "drag a folder... to the middle section"), confirmed as stated in the spec's own default.
+- [x] Should drag-and-drop accept a folder dropped anywhere on the window, or only onto the specific two-list area described in the TODO? **Resolved during `sdd:design layout`:** only the two-list area (matches the TODO's literal wording "drag a folder... to the middle section"), confirmed as stated in the spec's own default. **Reopened and reversed (`_fixes/2026-07-04-drop-zone-not-visible.md`):** the two-list-only zone gave users nothing visible to aim a drag at; widened to the whole app window.

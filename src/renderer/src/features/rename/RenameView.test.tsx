@@ -3,15 +3,19 @@ import { render, screen } from '@testing-library/react'
 import { RenameView } from './RenameView'
 
 describe('RenameView', () => {
-  // AC-01's happy path is a drop with "no folder loaded" - at that point
-  // PreviewTable renders just one line of placeholder text, so the wrapping
-  // drop-target div had no real size to catch a Finder drag onto. Pin a
-  // minimum height on the drop zone so it stays a real target even empty.
-  it('gives the drop zone a real minimum height before any folder is loaded', () => {
+  // AC-01 now accepts a drop anywhere on the app window, not just the
+  // file-list area - scoping the drag handlers to a small inner div left
+  // users with nothing visible to aim a Finder drag at. Pin both halves of
+  // the fix: the drop target spans the whole window, and there is always a
+  // visible line telling the user drag-and-drop works at all.
+  it('scopes the drop handlers to the whole app window', () => {
     render(<RenameView />)
-    const dropZone = screen
-      .getByText('No files in this folder.')
-      .closest('[data-testid="drop-zone"]')
-    expect(dropZone).toHaveClass('min-h-[16rem]')
+    const dropZone = screen.getByTestId('app-drop-zone')
+    expect(dropZone).toHaveClass('min-h-screen')
+  })
+
+  it('always shows a hint that drag-and-drop is supported', () => {
+    render(<RenameView />)
+    expect(screen.getByText(/drag a folder anywhere onto this window/i)).toBeInTheDocument()
   })
 })

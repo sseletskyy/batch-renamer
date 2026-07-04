@@ -76,25 +76,24 @@ export function RenameView(): React.JSX.Element {
   }
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-4 p-6">
+    // AC-01 accepts a drop anywhere on the app window (not just the file-list area) -
+    // min-h-screen makes this container actually cover the window so the handlers see it.
+    <div
+      className="mx-auto flex min-h-screen max-w-3xl flex-col gap-4 p-6"
+      data-testid="app-drop-zone"
+      onDragOver={handleDragOver}
+      onDrop={handleDrop}
+    >
       <h1 className="text-xl font-semibold">Batch Renamer</h1>
       <FolderPicker folder={folder} onSelect={handleSelectFolder} />
+      <p className="text-xs text-gray-500">Or drag a folder anywhere onto this window.</p>
       <PatternBar pattern={pattern} onSelect={handlePatternSelect} blocked={patternBlocked} />
       {dropError && (
         <p role="alert" className="rounded bg-red-100 px-3 py-2 text-sm text-red-800">
           {dropError}
         </p>
       )}
-      {/* ponytail: min-h keeps this a real drop target even when PreviewTable's
-          empty state is one line of text (AC-01's "no folder loaded" case) */}
-      <div
-        className="min-h-[16rem]"
-        data-testid="drop-zone"
-        onDragOver={handleDragOver}
-        onDrop={handleDrop}
-      >
-        <PreviewTable items={plan.items} duplicateNames={plan.duplicateNames} files={files} />
-      </div>
+      <PreviewTable items={plan.items} duplicateNames={plan.duplicateNames} files={files} />
       <ApplyButton
         disabled={
           !folder || patternBlocked || plan.hasDuplicates || !plan.items.some((i) => i.changed)
