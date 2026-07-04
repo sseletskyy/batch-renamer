@@ -39,9 +39,15 @@ export function RenameView(): React.JSX.Element {
     <div className="mx-auto flex max-w-3xl flex-col gap-4 p-6">
       <h1 className="text-xl font-semibold">Batch Renamer</h1>
       <FolderPicker folder={folder} onSelect={handleSelectFolder} />
-      <FileListTable files={files} />
       <PatternBar pattern={pattern} onSelect={setPattern} blocked={patternBlocked} />
-      <PreviewTable items={plan.items} duplicateNames={plan.duplicateNames} />
+      <div className="flex gap-4">
+        <div className="flex-1">
+          <FileListTable files={files} />
+        </div>
+        <div className="flex-1">
+          <PreviewTable items={plan.items} duplicateNames={plan.duplicateNames} files={files} />
+        </div>
+      </div>
       <ApplyButton
         disabled={
           !folder || patternBlocked || plan.hasDuplicates || !plan.items.some((i) => i.changed)
