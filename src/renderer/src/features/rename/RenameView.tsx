@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import type { FileEntry, RenameOperation } from '@shared/ipc'
 import { FolderPicker } from './components/FolderPicker'
 import { PatternBar } from './components/PatternBar'
@@ -73,6 +73,16 @@ export function RenameView(): React.JSX.Element {
     event.preventDefault()
   }
 
+  const loadFromCandidatePath = useCallback(async (candidatePath: string): Promise<void> => {
+    const result = await window.api.selectFolderFromPath(candidatePath)
+    if (!result.folder) {
+      setDropError(result.error ?? 'Only a single folder can be dropped.')
+      return
+    }
+    setDropError(null)
+    await loadFolder(result.folder)
+  }, [])
+
   async function handleDrop(event: React.DragEvent<HTMLDivElement>): Promise<void> {
     event.preventDefault()
     const dropped = event.dataTransfer.files
@@ -81,14 +91,16 @@ export function RenameView(): React.JSX.Element {
       return
     }
     const candidatePath = window.electron.webUtils.getPathForFile(dropped[0])
-    const result = await window.api.selectFolderFromPath(candidatePath)
-    if (!result.folder) {
-      setDropError(result.error ?? 'Only a single folder can be dropped.')
-      return
-    }
-    setDropError(null)
-    await loadFolder(result.folder)
+    await loadFromCandidatePath(candidatePath)
   }
+
+  // Finder "Services" integration (Automator Quick Action) launches/relaunches the
+  // app with the clicked folder's path; main pushes it here once the window is ready.
+  useEffect(() => {
+    return window.api.onFolderOpened((path) => {
+      loadFromCandidatePath(path)
+    })
+  }, [loadFromCandidatePath])
 
   return (
     // AC-01 accepts a drop anywhere on the app window (not just the file-list area) -

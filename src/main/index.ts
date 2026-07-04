@@ -21,10 +21,28 @@ import { executeRenamePlan } from './lib/renameExecutor'
 // dialog:clearFolder to reset it to null. This keeps "which directory are we
 // operating on" entirely main-process-owned.
 let selectedFolder: string | null = null
+let mainWindow: BrowserWindow | null = null
+
+// Finder's Services menu (an Automator Quick Action, see docs) launches the app
+// as `open -a "Batch Renamer" "<folder>"`, appending the path as a plain argv entry.
+function folderPathFromArgv(argv: string[]): string | null {
+  return argv.find((arg) => !arg.startsWith('-') && arg !== app.getPath('exe')) ?? null
+}
+
+function sendFolderOpened(path: string): void {
+  if (!mainWindow) return
+  if (mainWindow.webContents.isLoadingMainFrame()) {
+    mainWindow.webContents.once('did-finish-load', () =>
+      mainWindow?.webContents.send('folder:opened', path)
+    )
+  } else {
+    mainWindow.webContents.send('folder:opened', path)
+  }
+}
 
 function createWindow(): void {
   // Create the browser window.
-  const mainWindow = new BrowserWindow({
+  mainWindow = new BrowserWindow({
     width: 900,
     height: 780,
     show: false,
@@ -39,7 +57,7 @@ function createWindow(): void {
   })
 
   mainWindow.on('ready-to-show', () => {
-    mainWindow.show()
+    mainWindow?.show()
   })
 
   mainWindow.webContents.setWindowOpenHandler((details) => {
@@ -54,6 +72,24 @@ function createWindow(): void {
   } else {
     mainWindow.loadFile(join(__dirname, '../renderer/index.html'))
   }
+
+  const launchFolder = folderPathFromArgv(process.argv.slice(app.isPackaged ? 1 : 2))
+  if (launchFolder) sendFolderOpened(launchFolder)
+}
+
+// A folder-click launch while the app is already running re-enters here instead
+// of spawning a second instance - single-instance lock forwards its argv to us.
+if (!app.requestSingleInstanceLock()) {
+  app.quit()
+} else {
+  app.on('second-instance', (_event, argv) => {
+    const folder = folderPathFromArgv(argv.slice(1))
+    if (folder) sendFolderOpened(folder)
+    if (mainWindow) {
+      if (mainWindow.isMinimized()) mainWindow.restore()
+      mainWindow.focus()
+    }
+  })
 }
 
 // This method will be called when Electron has finished

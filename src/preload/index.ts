@@ -9,7 +9,12 @@ const api: BatchRenamerApi = {
     ipcRenderer.invoke('dialog:selectFolderFromPath', candidatePath),
   listFiles: () => ipcRenderer.invoke('fs:listFiles'),
   renameFiles: (operations: RenameOperation[]) => ipcRenderer.invoke('fs:renameFiles', operations),
-  clearFolder: () => ipcRenderer.invoke('dialog:clearFolder')
+  clearFolder: () => ipcRenderer.invoke('dialog:clearFolder'),
+  onFolderOpened: (callback: (path: string) => void) => {
+    const listener = (_event: Electron.IpcRendererEvent, path: string): void => callback(path)
+    ipcRenderer.on('folder:opened', listener)
+    return () => ipcRenderer.removeListener('folder:opened', listener)
+  }
 }
 
 // Use `contextBridge` APIs to expose Electron APIs to
