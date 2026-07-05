@@ -117,7 +117,7 @@ Decision override: the third pattern's canonical name is **ORIGINAL**, not "ORIG
 
 ### AC-06 (US-05) — no match
 
-**Given** a folder is loaded whose files, taken together, either (a) match none of the three preselection rules (e.g. PNG files, or TIFF/TIF files that are neither date-prefixed nor 4-digit numbers), (b) match more than one preselection rule at once (e.g. a 4-digit-named TIFF alongside a JPEG), or (c) match the ORIGINAL/SMALL extension-and-shape rule but have no date-bearing ancestor folder to draw a date from
+**Given** a folder is loaded whose listed files (already narrowed to image types per AC-17 — a folder of only PNG files, for instance, loads an empty list rather than reaching preselection at all), taken together, either (a) match none of the three preselection rules (e.g. TIFF/TIF files that are neither date-prefixed nor 4-digit numbers), (b) match more than one preselection rule at once (e.g. a 4-digit-named TIFF alongside a JPEG), or (c) match the ORIGINAL/SMALL extension-and-shape rule but have no date-bearing ancestor folder to draw a date from
 **When** the folder finishes loading
 **Then** the system leaves no pattern preselected and shows the Desktop user that a pattern must be chosen manually, rather than guessing
 
@@ -183,6 +183,13 @@ Decision override: the third pattern's canonical name is **ORIGINAL**, not "ORIG
 **Given** a folder is loaded
 **When** the Desktop user looks at the folder row
 **Then** the system shows a green Refresh button and a red Clear button between the Select Folder button and the folder path — Refresh re-reads the current folder's contents into the table without changing the loaded folder, and Clear discards the loaded folder (clearing the selection in both the renderer and the main process) and returns the app to its no-folder-loaded state; neither button appears when no folder is loaded
+
+### AC-17 (US-06) — domain invariant
+<!-- added-by-fix: 2026-07-05 -->
+
+**Given** a folder is loaded
+**When** the system reads its contents
+**Then** the file list includes only entries whose extension is `.tiff`, `.tif`, `.jpg`, or `.jpeg` (case-insensitive), excluding any entry that is a directory or whose name starts with `.` — these never reach sorting, display, or pattern preselection
 
 ## 6. Non-functional requirements
 

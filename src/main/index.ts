@@ -16,6 +16,7 @@ import { findAncestorDate } from './lib/ancestorDate'
 import { resolveFolderPath } from './lib/folderPath'
 import { executeRenamePlan } from './lib/renameExecutor'
 import { naturalSort } from './lib/naturalSort'
+import { shouldListFile } from './lib/shouldListFile'
 import { folderPathFromArgv } from './lib/argv'
 
 // The renderer never supplies a folder path directly - it can only trigger
@@ -118,6 +119,7 @@ app.whenReady().then(() => {
     const entries: FileEntry[] = []
     for (const name of names) {
       const info = await stat(join(selectedFolder, name))
+      if (!shouldListFile(name, info.isDirectory())) continue
       const extIdx = name.lastIndexOf('.')
       entries.push({
         name,
