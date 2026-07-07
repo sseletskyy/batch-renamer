@@ -7,3 +7,6 @@ coverage
 *.log*
 .claude/*.local.md
 .worktrees/
+/build/
+/out/
+/dist/
